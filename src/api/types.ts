@@ -103,6 +103,7 @@ export type BookingFull = {
   written_off: number
   settle_mode: string | null
   agreement_file_key: string | null
+  created_at?: string | null // when the booking was added (the tenant's created date)
   balance: number
   tenant?: { id: number; name: string; phone: string | null }
   property?: { id: number; name: string; type?: 'BED' | 'NON_BED' }

@@ -39,6 +39,7 @@ function Segment<V extends string>({ value, options, onChange }: { value: V; opt
 
 const MENU: { key: Key; icon: keyof typeof Feather.glyphMap }[] = [
   { key: 'm0', icon: 'credit-card' },
+  { key: 'm9', icon: 'download' },
   { key: 'm6', icon: 'users' },
   { key: 'm1', icon: 'activity' },
   { key: 'm2', icon: 'tool' },
@@ -87,6 +88,7 @@ export default function More() {
   const openMenu = (key: Key) => {
     if (key === 'm1') router.push('/meters' as any)
     else if (key === 'm0') router.push('/payments' as any)
+    else if (key === 'm9') router.push('/downloads' as any)
     else if (key === 'm6') router.push('/leads' as any)
     else if (key === 'm2') router.push('/support' as any)
     else if (key === 'm8') router.push('/notices' as any)
