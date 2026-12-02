@@ -13,3 +13,11 @@ The app was prepared for these:
 - Log in to the admin panel with your own Supabase admin user (mark it with app_metadata.role = 'admin' and check that on the server).
 - Website (marketing): static Next.js pages: home, features, pricing (same numbers as `src/utils/plans.ts`), about, contact, privacy, terms, APK download link.
 - Add later: Razorpay + OTP login. Nothing in the data model has to change.
+
+## Admin role (part 24, done in the database)
+
+- `users.role` is `owner` (default) or `admin`. Make yourself admin: log in to the app once, then run `select admin_set_role('you@gmail.com', 'admin');`
+- The admin panel can log in with a normal Supabase email + password login and call these functions (they refuse anyone who is not an admin, no service key needed):
+  `api_admin_overview`, `api_admin_owners`, `api_admin_properties`, `api_admin_leads`, `api_admin_tag_lead`, `api_admin_support_requests`, `api_admin_set_support_status`
+- Lead tag: `leads.admin_tag` (free text, only the admin sees and sets it).
+- Support requests from More > KirayaSaathi Support are saved in `support_requests`.

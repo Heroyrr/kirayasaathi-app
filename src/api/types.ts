@@ -1,7 +1,7 @@
 /** The company an owner belongs to (a collab company or an owner with his own website). null = a plain KirayaSaathi owner. */
 export type OwnerPartner = { name: string; slug: string; logo_key: string | null }
 
-export type User = { id: number; name: string; phone: string | null; email?: string | null; language: 'en' | 'hi'; partner?: OwnerPartner | null }
+export type User = { id: number; name: string; phone: string | null; email?: string | null; language: 'en' | 'hi'; role?: 'owner' | 'admin'; partner?: OwnerPartner | null }
 
 export type Subscription = {
   plan: string | null

@@ -12,6 +12,7 @@ type Ctx = {
   sendOtp: (phone: string) => Promise<{ is_new: boolean; dev_otp?: string }>
   verifyOtp: (phone: string, otp: string, name?: string) => Promise<void>
   signInWithGoogle: () => Promise<void>
+  signInWithEmail: (email: string, password: string) => Promise<void>
   finishGoogleCode: (code: string) => Promise<void>
   logout: () => Promise<void>
   refreshMe: () => Promise<void>
@@ -97,6 +98,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   // Google brought the owner back to the app with a code (used by the /auth/callback screen)
+  // Email + password login. These accounts are made by the admin in Supabase; nobody can sign up with a password in the app
+  const signInWithEmail: Ctx['signInWithEmail'] = async (email, password) => {
+    await saveLogin(await api('/auth/email-login', { method: 'POST', body: { email, password }, auth: false }))
+  }
+
   const finishGoogleCode: Ctx['finishGoogleCode'] = async (code) => {
     await saveLogin(await api('/auth/google-code', { method: 'POST', body: { code }, auth: false }))
   }
@@ -115,7 +121,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   const value = useMemo(
-    () => ({ status, user, subscription, sendOtp, verifyOtp, signInWithGoogle, finishGoogleCode, logout, refreshMe }),
+    () => ({ status, user, subscription, sendOtp, verifyOtp, signInWithGoogle, signInWithEmail, finishGoogleCode, logout, refreshMe }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [status, user, subscription]
   )

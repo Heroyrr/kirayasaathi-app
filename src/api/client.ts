@@ -3,7 +3,7 @@
 |
 | The screens and the store/api files still call api('/properties'), api('/bookings/5/move-out') and so on,
 | so none of them had to change. This file turns each of those calls into a Supabase call:
-|   - login            -> Supabase phone OTP
+|   - login            -> Supabase: Google, email + password (phone OTP is kept but not shown)
 |   - everything else  -> one api_* database function (the money rules live in the database)
 |   - files            -> private Supabase Storage bucket "files"
 | Every failure becomes an ApiError with message, status and code, like before.
@@ -208,6 +208,40 @@ function finishGoogle(code: string) {
   return job
 }
 
+/* ------------------------------------------------------------------ email + password */
+// Log in only: the email + password accounts are made by the admin in Supabase (Authentication > Users).
+// api_bootstrap makes the app profile and the free plan the first time that account logs in.
+const cleanEmail = (v: unknown) => String(v ?? '').trim().toLowerCase()
+
+function emailFail(err: { message: string; status?: number; code?: string }): ApiError {
+  const status = err.status ?? 0
+  if (status === 0 || /network request failed|failed to fetch|retryable/i.test(err.message)) {
+    return new ApiError('Cannot reach the server', 0, 'NETWORK')
+  }
+  if (err.code === 'invalid_credentials' || /invalid login credentials/i.test(err.message)) return new ApiError(err.message, 400, 'LOGIN_INVALID')
+  if (err.code === 'email_not_confirmed' || /email not confirmed/i.test(err.message)) return new ApiError(err.message, 400, 'EMAIL_NOT_CONFIRMED')
+  if (status === 429 || err.code === 'over_request_rate_limit' || err.code === 'over_email_send_rate_limit') return new ApiError(err.message, 429, 'LOGIN_TOO_MANY')
+  return new ApiError(err.message, status || 400)
+}
+
+async function bootSession(session: { access_token: string }, name?: string) {
+  try {
+    const boot = await rpc<{ user: unknown; subscription: unknown }>('api_bootstrap', name ? { name } : {})
+    return { token: session.access_token, user: boot.user, subscription: boot.subscription }
+  } catch (e) {
+    await supabase.auth.signOut().catch(() => {}) // e.g. ACCOUNT_DISABLED
+    throw e
+  }
+}
+
+async function loginEmail(body: any) {
+  const { data, error } = await timeout(
+    supabase.auth.signInWithPassword({ email: cleanEmail(body?.email), password: String(body?.password ?? '') })
+  )
+  if (error || !data.session) throw emailFail(error ?? { message: 'Login failed' })
+  return bootSession(data.session)
+}
+
 async function requireSession() {
   const { data } = await supabase.auth.getSession()
   if (!data.session) throw new ApiError('Please log in again.', 401, 'UNAUTH')
@@ -313,6 +347,7 @@ const ROUTES: [method: string, pattern: string, fn: string][] = [
   ['GET', '/complaints', 'api_get_complaints'], ['POST', '/complaints', 'api_add_complaint'],
   ['GET', '/complaints/:id', 'api_get_complaint'], ['PATCH', '/complaints/:id', 'api_update_complaint'],
 
+  ['POST', '/support-requests', 'api_add_support_request'],
   ['GET', '/app-config', 'api_app_config'],
   ['GET', '/plans', 'api_plans'], ['POST', '/plans/checkout', 'api_plan_checkout'],
   ['GET', '/notices', 'api_get_notices'],
@@ -345,6 +380,7 @@ export async function api<T = any>(path: string, opts: Opts = {}): Promise<T> {
   if (path === '/auth/send-otp' && m === 'POST') return (await sendOtp(body)) as T
   if (path === '/auth/verify-otp' && m === 'POST') return (await verifyOtp(body)) as T
   if (path === '/auth/google' && m === 'POST') return (await loginGoogle()) as T
+  if (path === '/auth/email-login' && m === 'POST') return (await loginEmail(body)) as T
   if (path === '/auth/google-code' && m === 'POST') return (await finishGoogle(String((body as any)?.code ?? ''))) as T
   if (path === '/auth/logout' && m === 'POST') { await supabase.auth.signOut().catch(() => {}); return { ok: true } as T }
 

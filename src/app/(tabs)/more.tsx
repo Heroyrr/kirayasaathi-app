@@ -43,6 +43,7 @@ const MENU: { key: Key; icon: keyof typeof Feather.glyphMap }[] = [
   { key: 'm6', icon: 'users' },
   { key: 'm1', icon: 'activity' },
   { key: 'm2', icon: 'tool' },
+  { key: 'ksSupport', icon: 'headphones' },
   { key: 'm8', icon: 'bell' },
   { key: 'm7', icon: 'award' },
 ]
@@ -91,6 +92,7 @@ export default function More() {
     else if (key === 'm9') router.push('/downloads' as any)
     else if (key === 'm6') router.push('/leads' as any)
     else if (key === 'm2') router.push('/support' as any)
+    else if (key === 'ksSupport') router.push('/ks-support' as any)
     else if (key === 'm8') router.push('/notices' as any)
     else if (key === 'm7') router.push('/plans' as any)
     else Alert.alert(t(key), t('soon'))
@@ -113,7 +115,10 @@ export default function More() {
           <T w="bold" size={20} color="#fff">{(user?.name ?? '?').charAt(0).toUpperCase()}</T>
         </View>
         <View style={{ flex: 1, gap: 2 }}>
-          <T w="bold" size={16}>{user?.name}</T>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <T w="bold" size={16} numberOfLines={1} style={{ flexShrink: 1 }}>{user?.name}</T>
+            {user?.role === 'admin' ? <Badge label="ADMIN" tone="amber" /> : null}
+          </View>
           <T size={13} color={colors.muted}>{user?.email ?? (user?.phone ? `+91 ${fmtPhone(user.phone)}` : '')}</T>
         </View>
         {subscription?.plan ? <Badge label={subscription.plan.toUpperCase()} tone={subscription.state === 'active' ? 'green' : 'red'} /> : null}
